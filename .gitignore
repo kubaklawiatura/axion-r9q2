@@ -1,0 +1,5 @@
+*.zip
+*.img
+*.log
+.DS_Store
+out/
