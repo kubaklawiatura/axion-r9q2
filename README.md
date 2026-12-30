@@ -68,7 +68,7 @@ Pinned commit SHAs for every patched repository are recorded in [`bases.txt`](ba
 
 ## Download & Verification (Latest Release)
 
-- **Download (Google Drive):** [axion-2.9-NOESIS-20261230-UNOFFICIAL-CORE-r9q2.zip](https://drive.google.com/file/d/1GA0Gz8syibeeCrPavT7GkOQ-fj-c5lnu/view?usp=sharing)
+- **Download (Google Drive):** [axion-2.9-NOESIS-20261230-UNOFFICIAL-CORE-r9q2.zip](https://drive.google.com/file/d/1Yry5IAYg9oGttWeSIPeD_5-kvtL027W2/view?usp=drive_link)
 - **Size:** `2,389,273,475` bytes (`2.22 GiB`)
 - **SHA-256:** `a0df838d61f715f56f800c04f705006afab0ea66f8dde0a6026d1dbd1fdfa61d`
 - **Recommended Recovery:** [GORP 1.0.4 for r9q2](https://github.com/kubaklawiatura/gorp-r9q2) (with Device ID toggle set to `r9q`)
