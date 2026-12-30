@@ -1,0 +1,238 @@
+diff --git a/core/java/com/android/internal/app/LocalePicker.java b/core/java/com/android/internal/app/LocalePicker.java
+index 65372be17..b672fe49a 100644
+--- a/core/java/com/android/internal/app/LocalePicker.java
++++ b/core/java/com/android/internal/app/LocalePicker.java
+@@ -55,7 +55,7 @@ import java.util.regex.PatternSyntaxException;
+ public class LocalePicker extends ListFragment {
+     private static final String TAG = "LocalePicker";
+     private static final boolean DEBUG = false;
+-    private static final String[] pseudoLocales = { "en-XA", "ar-XB" };
++    private static final String[] pseudoLocales = {};
+ 
+     public static interface LocaleSelectionListener {
+         // You can add any argument if you really need it...
+diff --git a/services/core/java/com/android/server/GestureLauncherService.java b/services/core/java/com/android/server/GestureLauncherService.java
+index bd8c004fe..550434577 100644
+--- a/services/core/java/com/android/server/GestureLauncherService.java
++++ b/services/core/java/com/android/server/GestureLauncherService.java
+@@ -36,6 +36,8 @@ import android.hardware.Sensor;
+ import android.hardware.SensorEvent;
+ import android.hardware.SensorEventListener;
+ import android.hardware.SensorManager;
++import android.hardware.camera2.CameraCharacteristics;
++import android.hardware.camera2.CameraManager;
+ import android.hardware.TriggerEvent;
+ import android.hardware.TriggerEventListener;
+ import android.os.Bundle;
+@@ -124,6 +126,9 @@ public class GestureLauncherService extends SystemService {
+ 
+     /** Indicates wallet launch is selected as target action for multi target double tap power. */
+     @VisibleForTesting static final int LAUNCH_WALLET_ON_DOUBLE_TAP_POWER = 1;
++    @VisibleForTesting static final int LAUNCH_TORCH_ON_DOUBLE_TAP_POWER = 2;
++    @VisibleForTesting static final int LAUNCH_CUSTOM_APP_ON_DOUBLE_TAP_POWER = 3;
++    private static final String DOUBLE_TAP_POWER_CUSTOM_APP_KEY = "double_tap_power_custom_app";
+ 
+     /** Number of taps required to launch the double tap shortcut (either camera or wallet). */
+     public static final int DOUBLE_POWER_TAP_COUNT_THRESHOLD = 2;
+@@ -192,6 +197,11 @@ public class GestureLauncherService extends SystemService {
+ 
+     /** Whether wallet double tap power button gesture is currently enabled. */
+     private boolean mWalletDoubleTapPowerEnabled;
++    private boolean mTorchDoubleTapPowerEnabled;
++    private boolean mCustomAppDoubleTapPowerEnabled;
++    private boolean mTorchEnabled = false;
++    private boolean mTorchCallbackRegistered = false;
++    private String mBackCameraId = null;
+ 
+     /**
+      * Whether emergency gesture is currently enabled
+@@ -348,9 +358,13 @@ public class GestureLauncherService extends SystemService {
+ 
+     @VisibleForTesting
+     void updateWalletDoubleTapPowerEnabled() {
+-        boolean enabled = isWalletDoubleTapPowerSettingEnabled(mContext, mUserId);
++        boolean walletEnabled = isWalletDoubleTapPowerSettingEnabled(mContext, mUserId);
++        boolean torchEnabled = isTorchDoubleTapPowerSettingEnabled(mContext, mUserId);
++        boolean customAppEnabled = isCustomAppDoubleTapPowerSettingEnabled(mContext, mUserId);
+         synchronized (this) {
+-            mWalletDoubleTapPowerEnabled = enabled;
++            mWalletDoubleTapPowerEnabled = walletEnabled;
++            mTorchDoubleTapPowerEnabled = torchEnabled;
++            mCustomAppDoubleTapPowerEnabled = customAppEnabled;
+         }
+     }
+ 
+@@ -517,6 +531,31 @@ public class GestureLauncherService extends SystemService {
+                 == LAUNCH_WALLET_ON_DOUBLE_TAP_POWER;
+     }
+ 
++    /** Checks if torch should be toggled on double tap of the power button. */
++    /** Returns true if double-press power is configured for Torch or Custom App. */
++    public boolean isTorchOrCustomAppDoubleTapPowerEnabled() {
++        synchronized (this) {
++            return mTorchDoubleTapPowerEnabled || mCustomAppDoubleTapPowerEnabled;
++        }
++    }
++
++    public static boolean isTorchDoubleTapPowerSettingEnabled(Context context, int userId) {
++        return getDoubleTapPowerGestureMode(context.getResources())
++                == DOUBLE_TAP_POWER_MULTI_TARGET_MODE
++                && isMultiTargetDoubleTapPowerGestureSettingEnabled(context, userId)
++                && getDoubleTapPowerGestureAction(context, userId)
++                == LAUNCH_TORCH_ON_DOUBLE_TAP_POWER;
++    }
++
++    /** Checks if a custom app should be launched on double tap of the power button. */
++    public static boolean isCustomAppDoubleTapPowerSettingEnabled(Context context, int userId) {
++        return getDoubleTapPowerGestureMode(context.getResources())
++                == DOUBLE_TAP_POWER_MULTI_TARGET_MODE
++                && isMultiTargetDoubleTapPowerGestureSettingEnabled(context, userId)
++                && getDoubleTapPowerGestureAction(context, userId)
++                == LAUNCH_CUSTOM_APP_ON_DOUBLE_TAP_POWER;
++    }
++
+     public static boolean isCameraLiftTriggerSettingEnabled(Context context, int userId) {
+         return isCameraLiftTriggerEnabled(context.getResources())
+                 && (Settings.Secure.getIntForUser(context.getContentResolver(),
+@@ -667,6 +706,8 @@ public class GestureLauncherService extends SystemService {
+         }
+         boolean launchCamera = false;
+         boolean launchWallet = false;
++        boolean launchTorch = false;
++        boolean launchCustomApp = false;
+         boolean launchEmergencyGesture = false;
+         boolean intercept = false;
+         long powerTapInterval;
+@@ -733,6 +774,16 @@ public class GestureLauncherService extends SystemService {
+                     && mPowerButtonConsecutiveTaps == DOUBLE_POWER_TAP_COUNT_THRESHOLD) {
+                 launchWallet = true;
+                 intercept = interactive;
++            } else if (mTorchDoubleTapPowerEnabled
++                    && powerTapInterval < POWER_DOUBLE_TAP_MAX_TIME_MS
++                    && mPowerButtonConsecutiveTaps == DOUBLE_POWER_TAP_COUNT_THRESHOLD) {
++                launchTorch = true;
++                intercept = true;
++            } else if (mCustomAppDoubleTapPowerEnabled
++                    && powerTapInterval < POWER_DOUBLE_TAP_MAX_TIME_MS
++                    && mPowerButtonConsecutiveTaps == DOUBLE_POWER_TAP_COUNT_THRESHOLD) {
++                launchCustomApp = true;
++                intercept = interactive;
+             }
+         }
+         if (mPowerButtonConsecutiveTaps > 1 || mPowerButtonSlowConsecutiveTaps > 1) {
+@@ -759,6 +810,14 @@ public class GestureLauncherService extends SystemService {
+             if (launchWallet) {
+                 mUiEventLogger.log(GestureLauncherEvent.GESTURE_WALLET_DOUBLE_TAP_POWER);
+             }
++        } else if (launchTorch) {
++            Slog.i(TAG, "Power button double tap gesture detected, toggling torch. Interval="
++                    + powerTapInterval + "ms");
++            launchTorch = handleTorchGesture();
++        } else if (launchCustomApp) {
++            Slog.i(TAG, "Power button double tap gesture detected, launching custom app. Interval="
++                    + powerTapInterval + "ms");
++            launchCustomApp = handleCustomAppGesture();
+         } else if (launchEmergencyGesture) {
+             Slog.i(TAG, "Emergency gesture detected, launching.");
+             launchEmergencyGesture = handleEmergencyGesture();
+@@ -774,7 +833,7 @@ public class GestureLauncherService extends SystemService {
+                 mPowerButtonSlowConsecutiveTaps);
+         mMetricsLogger.histogram("power_double_tap_interval", (int) powerTapInterval);
+ 
+-        outLaunched.value = launchCamera || launchEmergencyGesture || launchWallet;
++        outLaunched.value = launchCamera || launchWallet || launchTorch || launchCustomApp || launchEmergencyGesture;
+         // Intercept power key event if the press is part of a gesture (camera, eGesture) and the
+         // user has completed setup.
+         return intercept && isUserSetupComplete();
+@@ -877,6 +936,68 @@ public class GestureLauncherService extends SystemService {
+             Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
+         }
+     }
++    private boolean handleTorchGesture() {
++        try {
++            CameraManager cm = mContext.getSystemService(CameraManager.class);
++            if (cm == null) return false;
++            if (mBackCameraId == null) {
++                for (String id : cm.getCameraIdList()) {
++                    CameraCharacteristics cc = cm.getCameraCharacteristics(id);
++                    Boolean hasFlash = cc.get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
++                    Integer facing = cc.get(CameraCharacteristics.LENS_FACING);
++                    if (Boolean.TRUE.equals(hasFlash)
++                            && facing != null && facing == CameraCharacteristics.LENS_FACING_BACK) {
++                        mBackCameraId = id;
++                        break;
++                    }
++                }
++            }
++            if (mBackCameraId == null) return false;
++            if (!mTorchCallbackRegistered) {
++                mTorchCallbackRegistered = true;
++                cm.registerTorchCallback(new CameraManager.TorchCallback() {
++                    @Override
++                    public void onTorchModeChanged(String cameraId, boolean enabled) {
++                        if (cameraId.equals(mBackCameraId)) {
++                            mTorchEnabled = enabled;
++                        }
++                    }
++                }, null);
++            }
++            boolean nextState = !mTorchEnabled;
++            cm.setTorchMode(mBackCameraId, nextState);
++            mTorchEnabled = nextState;
++            return true;
++        } catch (Exception e) {
++            Slog.e(TAG, "Failed to toggle torch on double-press power", e);
++            return false;
++        }
++    }
++
++    private boolean handleCustomAppGesture() {
++        try {
++            String pkg = Settings.Secure.getStringForUser(
++                    mContext.getContentResolver(), DOUBLE_TAP_POWER_CUSTOM_APP_KEY, mUserId);
++            if (pkg == null || pkg.isEmpty()) {
++                Slog.w(TAG, "No custom app configured for double-press power");
++                return false;
++            }
++            Intent intent = mContext.getPackageManager().getLaunchIntentForPackage(pkg);
++            if (intent == null) {
++                Slog.w(TAG, "Could not resolve launch intent for " + pkg);
++                return false;
++            }
++            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
++            mPowerManager.wakeUp(SystemClock.uptimeMillis(), PowerManager.WAKE_REASON_GESTURE,
++                    "android.policy:DOUBLE_TAP_POWER_CUSTOM_APP");
++            mContext.startActivityAsUser(intent, UserHandle.of(mUserId));
++            return true;
++        } catch (Exception e) {
++            Slog.e(TAG, "Failed to launch custom app on double-press power", e);
++            return false;
++        }
++    }
++
+ 
+     @VisibleForTesting
+     boolean handleWalletGesture() {
+diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
+index cc569bcde..0a4ce4e54 100644
+--- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
++++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
+@@ -1689,6 +1689,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+                 0, mCurrentUserId) == 1) {
+             return 2;
+         }
++        if (mGestureLauncherService != null
++                && mGestureLauncherService.isTorchOrCustomAppDoubleTapPowerEnabled()) {
++            return 2;
++        }
+         if (mDoublePressOnPowerBehavior != MULTI_PRESS_POWER_NOTHING) {
+             return 2;
+         }
+@@ -5793,6 +5797,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+             return intercept;
+         }
+         mPowerButtonLaunchGestureTriggered = true;
++        mSingleKeyGestureDetector.reset();
+         if (mRequestedOrSleepingDefaultDisplay) {
+             mPowerButtonLaunchGestureTriggeredDuringGoingToSleep = true;
+             // Wake device up early to prevent display doing redundant turning off/on stuff.
