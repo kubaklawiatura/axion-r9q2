@@ -1,0 +1,54 @@
+diff --git a/target/product/languages_default.mk b/target/product/languages_default.mk
+index a13a23c..e86cf51 100644
+--- a/target/product/languages_default.mk
++++ b/target/product/languages_default.mk
+@@ -21,7 +21,6 @@ PRODUCT_LOCALES := \
+         af_ZA \
+         am_ET \
+         ar_EG \
+-        ar_XB \
+         as_IN \
+         az_AZ \
+         be_BY \
+@@ -37,7 +36,6 @@ PRODUCT_LOCALES := \
+         en_CA \
+         en_GB \
+         en_IN \
+-        en_XA \
+         es_ES \
+         es_US \
+         et_EE \
+diff --git a/tools/releasetools/common.py b/tools/releasetools/common.py
+index 3a49da7..6cdae7a 100644
+--- a/tools/releasetools/common.py
++++ b/tools/releasetools/common.py
+@@ -3489,15 +3489,27 @@ class BlockDifference(object):
+ 
+   def WriteScript(self, script, output_zip, progress=None,
+                   write_verify_script=False):
++    _ax_labels = {
++        "system": ("System (1/4)", "55%"),
++        "vendor": ("Vendor (2/4)", "70%"),
++        "product": ("Product & GMS (3/4)", "90%"),
++        "odm": ("ODM (4/4)", "92%"),
++    }
+     if not self.src:
+-      # write the output unconditionally
+-      script.Print("Patching %s image unconditionally..." % (self.partition,))
++      if self.partition in _ax_labels:
++        lbl, pct = _ax_labels[self.partition]
++        script.Print("[*] Installing %s..." % (lbl,))
++      else:
++        script.Print("[*] Installing %s..." % (self.partition,))
+     else:
+       script.Print("Patching %s image after verification." % (self.partition,))
+ 
+     if progress:
+       script.ShowProgress(progress, 0)
+     self._WriteUpdate(script, output_zip)
++    if not self.src and self.partition in _ax_labels:
++      lbl, pct = _ax_labels[self.partition]
++      script.Print("[OK] %s installed (%s)" % (lbl, pct))
+ 
+     if write_verify_script:
+       self.WritePostInstallVerifyScript(script)
