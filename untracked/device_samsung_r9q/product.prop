@@ -1,0 +1,4 @@
+# Clean AxionOS version string shown in Settings -> About phone
+ro.axion.version=Axion OS 2.9 NOESIS UNOFFICIAL r9q2
+ro.axion.display.version=Axion OS 2.9 NOESIS UNOFFICIAL r9q2
+ro.build.display.id=AxionOS 2.9 (r9q2)
