@@ -1,0 +1,269 @@
+diff --git a/res/xml/double_tap_power_settings.xml b/res/xml/double_tap_power_settings.xml
+index 8c4cd8c..4d80fed 100644
+--- a/res/xml/double_tap_power_settings.xml
++++ b/res/xml/double_tap_power_settings.xml
+@@ -42,6 +42,16 @@
+             android:title="@string/double_tap_power_wallet_action_title"
+             settings:keywords="@string/keywords_double_tap_power_wallet_action"
+             settings:controller="com.android.settings.gestures.DoubleTapPowerForWalletPreferenceController"/>
++        <com.android.settingslib.widget.SelectorWithWidgetPreference
++            android:key="gesture_double_power_tap_torch"
++            android:title="@string/double_tap_power_torch_action_title"
++            android:summary="@string/double_tap_power_torch_action_summary"
++            settings:controller="com.android.settings.gestures.DoubleTapPowerForTorchPreferenceController"/>
++        <com.android.settingslib.widget.SelectorWithWidgetPreference
++            android:key="gesture_double_power_tap_custom_app"
++            android:title="@string/double_tap_power_custom_app_action_title"
++            android:summary="@string/double_tap_power_custom_app_action_summary"
++            settings:controller="com.android.settings.gestures.DoubleTapPowerForCustomAppPreferenceController"/>
+     </PreferenceCategory>
+     <com.android.settingslib.widget.CardPreference
+         android:key="gesture_double_tap_power_lockscreen_shortcut_tip"
+diff --git a/res/xml/system_dashboard_fragment.xml b/res/xml/system_dashboard_fragment.xml
+index 7bbd64e..fa1ade9 100644
+--- a/res/xml/system_dashboard_fragment.xml
++++ b/res/xml/system_dashboard_fragment.xml
+@@ -99,27 +99,6 @@
+         android:fragment="com.android.settings.datetime.DateTimeSettings"
+         settings:controller="com.android.settings.datetime.DateTimePreferenceController"/>
+ 
+-    <!-- System updates -->
+-    <Preference
+-        android:key="additional_system_update_settings"
+-        android:title="@string/additional_system_update_settings_list_item_title"
+-        android:order="-59"
+-        settings:controller="com.android.settings.system.AdditionalSystemUpdatePreferenceController">
+-        <intent android:action="android.intent.action.MAIN"
+-                android:targetPackage="@string/additional_system_update"
+-                android:targetClass="@string/additional_system_update_menu"/>
+-    </Preference>
+-
+-    <Preference
+-        android:key="system_update_settings"
+-        android:title="@string/system_update_settings_list_item_title"
+-        android:summary="@string/summary_placeholder"
+-        android:icon="@drawable/ic_system_update"
+-        android:order="-58"
+-        settings:keywords="@string/keywords_system_update_settings"
+-        settings:controller="com.android.settings.system.SystemUpdatePreferenceController">
+-        <intent android:action="android.settings.SYSTEM_UPDATE_SETTINGS"/>
+-    </Preference>
+ 
+     <Preference
+         android:key="system_multiuser"
+diff --git a/src/com/android/settings/deviceinfo/BuildNumberPreferenceController.java b/src/com/android/settings/deviceinfo/BuildNumberPreferenceController.java
+index b8038ba..4c6e768 100644
+--- a/src/com/android/settings/deviceinfo/BuildNumberPreferenceController.java
++++ b/src/com/android/settings/deviceinfo/BuildNumberPreferenceController.java
+@@ -65,6 +65,7 @@ public class BuildNumberPreferenceController extends BasePreferenceController im
+     private final MetricsFeatureProvider mMetricsFeatureProvider;
+ 
+     private Toast mDevHitToast;
++    private int mAlreadyDevTapIndex = 0;
+     private RestrictedLockUtils.EnforcedAdmin mDebuggingFeaturesDisallowedAdmin;
+     private boolean mDebuggingFeaturesDisallowedBySystem;
+     private int mDevHitCountdown;
+@@ -199,8 +200,10 @@ public class BuildNumberPreferenceController extends BasePreferenceController im
+             if (mDevHitToast != null) {
+                 mDevHitToast.cancel();
+             }
+-            mDevHitToast = Toast.makeText(mContext, R.string.show_dev_already_cm,
+-                    Toast.LENGTH_LONG);
++            String[] funnyToasts = mContext.getResources().getStringArray(R.array.dev_already_funny_toasts);
++            String funnyMsg = funnyToasts[mAlreadyDevTapIndex % funnyToasts.length];
++            mAlreadyDevTapIndex++;
++            mDevHitToast = Toast.makeText(mContext, funnyMsg, Toast.LENGTH_SHORT);
+             mDevHitToast.show();
+             mMetricsFeatureProvider.action(
+                     mMetricsFeatureProvider.getAttribution(mActivity),
+diff --git a/src/com/android/settings/gestures/DoubleTapPowerForWalletPreferenceController.java b/src/com/android/settings/gestures/DoubleTapPowerForWalletPreferenceController.java
+index 815b850..cea1ca4 100644
+--- a/src/com/android/settings/gestures/DoubleTapPowerForWalletPreferenceController.java
++++ b/src/com/android/settings/gestures/DoubleTapPowerForWalletPreferenceController.java
+@@ -63,9 +63,7 @@ public class DoubleTapPowerForWalletPreferenceController extends BasePreferenceC
+                             DoubleTapPowerSettingsUtils
+                                     .DOUBLE_TAP_POWER_BUTTON_GESTURE_TARGET_ACTION_URI)) {
+                         mPreference.setChecked(
+-                                !DoubleTapPowerSettingsUtils
+-                                       .isDoubleTapPowerButtonGestureForCameraLaunchEnabled(
+-                                               mContext));
++                                DoubleTapPowerSettingsUtils.isDoubleTapPowerButtonGestureForWalletLaunchEnabled(mContext));
+                     }
+                 }
+             };
+@@ -123,8 +121,7 @@ public class DoubleTapPowerForWalletPreferenceController extends BasePreferenceC
+         if (preference instanceof SelectorWithWidgetPreference) {
+             ((SelectorWithWidgetPreference) preference)
+                     .setChecked(
+-                            !DoubleTapPowerSettingsUtils
+-                                    .isDoubleTapPowerButtonGestureForCameraLaunchEnabled(mContext));
++                            DoubleTapPowerSettingsUtils.isDoubleTapPowerButtonGestureForWalletLaunchEnabled(mContext));
+         }
+     }
+ 
+diff --git a/src/com/android/settings/gestures/DoubleTapPowerPreferenceController.java b/src/com/android/settings/gestures/DoubleTapPowerPreferenceController.java
+index b889ebe..7d956e0 100644
+--- a/src/com/android/settings/gestures/DoubleTapPowerPreferenceController.java
++++ b/src/com/android/settings/gestures/DoubleTapPowerPreferenceController.java
+@@ -94,11 +94,17 @@ public class DoubleTapPowerPreferenceController extends BasePreferenceController
+         if (DoubleTapPowerSettingsUtils.isDoubleTapPowerButtonGestureEnabled(mContext)) {
+             final CharSequence onString =
+                     mContext.getText(com.android.settings.R.string.gesture_setting_on);
+-            final CharSequence actionString =
+-                    DoubleTapPowerSettingsUtils.isDoubleTapPowerButtonGestureForCameraLaunchEnabled(
+-                            mContext)
+-                            ? mContext.getText(R.string.double_tap_power_camera_action_summary)
+-                            : mContext.getText(R.string.double_tap_power_wallet_action_summary);
++            final CharSequence actionString;
++            if (DoubleTapPowerSettingsUtils.isDoubleTapPowerButtonGestureForCameraLaunchEnabled(mContext)) {
++                actionString = mContext.getText(R.string.double_tap_power_camera_action_summary);
++            } else if (DoubleTapPowerSettingsUtils.isDoubleTapPowerButtonGestureForTorchEnabled(mContext)) {
++                actionString = mContext.getText(R.string.double_tap_power_torch_action_title);
++            } else if (DoubleTapPowerSettingsUtils.isDoubleTapPowerButtonGestureForCustomAppEnabled(mContext)) {
++                CharSequence lbl = DoubleTapPowerSettingsUtils.getDoubleTapPowerCustomAppLabel(mContext);
++                actionString = lbl != null ? lbl : mContext.getText(R.string.double_tap_power_custom_app_action_title);
++            } else {
++                actionString = mContext.getText(R.string.double_tap_power_wallet_action_summary);
++            }
+             return mContext.getString(R.string.double_tap_power_summary, onString, actionString);
+         }
+         return mContext.getText(com.android.settings.R.string.gesture_setting_off);
+diff --git a/src/com/android/settings/gestures/DoubleTapPowerScreen.kt b/src/com/android/settings/gestures/DoubleTapPowerScreen.kt
+index 7b79fd2..911330b 100644
+--- a/src/com/android/settings/gestures/DoubleTapPowerScreen.kt
++++ b/src/com/android/settings/gestures/DoubleTapPowerScreen.kt
+@@ -103,13 +103,19 @@ open class DoubleTapPowerScreen(context: Context) :
+             DoubleTapPowerSettingsUtils.isDoubleTapPowerButtonGestureEnabled(context) -> {
+                 val onString: CharSequence = context.getText(R.string.gesture_setting_on)
+                 val actionString: CharSequence =
+-                    if (
++                    when {
+                         DoubleTapPowerSettingsUtils
+-                            .isDoubleTapPowerButtonGestureForCameraLaunchEnabled(context)
+-                    ) {
+-                        context.getText(R.string.double_tap_power_camera_action_summary)
+-                    } else {
+-                        context.getText(R.string.double_tap_power_wallet_action_summary)
++                            .isDoubleTapPowerButtonGestureForCameraLaunchEnabled(context) ->
++                            context.getText(R.string.double_tap_power_camera_action_summary)
++                        DoubleTapPowerSettingsUtils
++                            .isDoubleTapPowerButtonGestureForTorchEnabled(context) ->
++                            context.getText(R.string.double_tap_power_torch_action_title)
++                        DoubleTapPowerSettingsUtils
++                            .isDoubleTapPowerButtonGestureForCustomAppEnabled(context) ->
++                            DoubleTapPowerSettingsUtils.getDoubleTapPowerCustomAppLabel(context)
++                                ?: context.getText(R.string.double_tap_power_custom_app_action_title)
++                        else ->
++                            context.getText(R.string.double_tap_power_wallet_action_summary)
+                     }
+                 context.getString(R.string.double_tap_power_summary, onString, actionString)
+             }
+diff --git a/src/com/android/settings/gestures/DoubleTapPowerSettingsUtils.java b/src/com/android/settings/gestures/DoubleTapPowerSettingsUtils.java
+index 88a7607..51c29f7 100644
+--- a/src/com/android/settings/gestures/DoubleTapPowerSettingsUtils.java
++++ b/src/com/android/settings/gestures/DoubleTapPowerSettingsUtils.java
+@@ -22,6 +22,9 @@ import android.content.Context;
+ import android.database.ContentObserver;
+ import android.net.Uri;
+ import android.provider.Settings;
++import android.content.pm.ApplicationInfo;
++import android.content.pm.PackageManager;
++import android.text.TextUtils;
+ 
+ import androidx.annotation.NonNull;
+ 
+@@ -57,7 +60,12 @@ final class DoubleTapPowerSettingsUtils {
+             Settings.Secure.getUriFor(DOUBLE_TAP_POWER_BUTTON_GESTURE_TARGET_ACTION);
+ 
+     private static final int DOUBLE_TAP_POWER_BUTTON_CAMERA_LAUNCH_VALUE = 0;
+-    private static final int DOUBLE_TAP_POWER_BUTTON_WALLET_LAUNCH_VALUE = 1;
++    public static final int DOUBLE_TAP_POWER_BUTTON_WALLET_LAUNCH_VALUE = 1;
++    public static final int DOUBLE_TAP_POWER_BUTTON_TORCH_VALUE = 2;
++    public static final int DOUBLE_TAP_POWER_BUTTON_CUSTOM_APP_VALUE = 3;
++    public static final String DOUBLE_TAP_POWER_CUSTOM_APP_KEY = "double_tap_power_custom_app";
++    public static final Uri DOUBLE_TAP_POWER_CUSTOM_APP_URI =
++            Settings.Secure.getUriFor(DOUBLE_TAP_POWER_CUSTOM_APP_KEY);
+ 
+     static final int ON = 1;
+     static final int OFF = 0;
+@@ -156,6 +164,71 @@ final class DoubleTapPowerSettingsUtils {
+      *
+      * @param observer Settings Content Observer
+      */
++    public static int getDoubleTapPowerButtonTargetAction(@NonNull Context context) {
++        return Settings.Secure.getInt(
++                context.getContentResolver(),
++                DOUBLE_TAP_POWER_BUTTON_GESTURE_TARGET_ACTION,
++                context.getResources().getInteger(
++                        com.android.internal.R.integer
++                                .config_doubleTapPowerGestureMultiTargetDefaultAction));
++    }
++
++    public static boolean isDoubleTapPowerButtonGestureForWalletLaunchEnabled(
++            @NonNull Context context) {
++        return getDoubleTapPowerButtonTargetAction(context)
++                == DOUBLE_TAP_POWER_BUTTON_WALLET_LAUNCH_VALUE;
++    }
++
++    public static boolean isDoubleTapPowerButtonGestureForTorchEnabled(@NonNull Context context) {
++        return getDoubleTapPowerButtonTargetAction(context)
++                == DOUBLE_TAP_POWER_BUTTON_TORCH_VALUE;
++    }
++
++    public static boolean isDoubleTapPowerButtonGestureForCustomAppEnabled(
++            @NonNull Context context) {
++        return getDoubleTapPowerButtonTargetAction(context)
++                == DOUBLE_TAP_POWER_BUTTON_CUSTOM_APP_VALUE;
++    }
++
++    public static boolean setDoubleTapPowerButtonForTorch(@NonNull Context context) {
++        return Settings.Secure.putInt(
++                context.getContentResolver(),
++                DOUBLE_TAP_POWER_BUTTON_GESTURE_TARGET_ACTION,
++                DOUBLE_TAP_POWER_BUTTON_TORCH_VALUE);
++    }
++
++    public static boolean setDoubleTapPowerButtonForCustomApp(@NonNull Context context) {
++        return Settings.Secure.putInt(
++                context.getContentResolver(),
++                DOUBLE_TAP_POWER_BUTTON_GESTURE_TARGET_ACTION,
++                DOUBLE_TAP_POWER_BUTTON_CUSTOM_APP_VALUE);
++    }
++
++    public static String getDoubleTapPowerCustomApp(@NonNull Context context) {
++        return Settings.Secure.getString(
++                context.getContentResolver(), DOUBLE_TAP_POWER_CUSTOM_APP_KEY);
++    }
++
++    public static boolean setDoubleTapPowerCustomApp(
++            @NonNull Context context, @NonNull String packageName) {
++        return Settings.Secure.putString(
++                context.getContentResolver(), DOUBLE_TAP_POWER_CUSTOM_APP_KEY, packageName);
++    }
++
++    public static CharSequence getDoubleTapPowerCustomAppLabel(@NonNull Context context) {
++        String pkg = getDoubleTapPowerCustomApp(context);
++        if (TextUtils.isEmpty(pkg)) {
++            return null;
++        }
++        try {
++            PackageManager pm = context.getPackageManager();
++            ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
++            return pm.getApplicationLabel(ai);
++        } catch (PackageManager.NameNotFoundException e) {
++            return pkg;
++        }
++    }
++
+     public static void registerObserver(
+             @NonNull Context context, @NonNull ContentObserver observer) {
+         final ContentResolver resolver = context.getContentResolver();
+@@ -163,6 +236,8 @@ final class DoubleTapPowerSettingsUtils {
+                 DOUBLE_TAP_POWER_BUTTON_GESTURE_ENABLED_URI, true, observer);
+         resolver.registerContentObserver(
+                 DOUBLE_TAP_POWER_BUTTON_GESTURE_TARGET_ACTION_URI, true, observer);
++        resolver.registerContentObserver(
++                DOUBLE_TAP_POWER_CUSTOM_APP_URI, true, observer);
+     }
+ 
+     /** Unregisters observer. */
