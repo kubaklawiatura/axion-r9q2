@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="double_tap_power_torch_action_title">Flashlight</string>
+    <string name="double_tap_power_torch_action_summary">Toggle flashlight on or off</string>
+    <string name="double_tap_power_custom_app_action_title">Open app</string>
+    <string name="double_tap_power_custom_app_action_summary">Tap to choose any installed app</string>
+
+    <string-array name="dev_already_funny_toasts" translatable="true">
+        <item>No need, you are already a developer.</item>
+        <item>Keep tapping all you want, nothing else is going to happen.</item>
+        <item>Stop tapping already. This isn\'t Windows, it already works.</item>
+        <item>Seriously, tapping faster won\'t download more RAM.</item>
+        <item>You\'re already a developer. Go touch some grass.</item>
+        <item>Careful, one more tap and you\'ll unlock Samsung EcoBubble washing mode.</item>
+        <item>Achievement unlocked: Certified Build Number Masher.</item>
+        <item>Okay, you win. You are now a Super Mega Ultra Developer.</item>
+    </string-array>
+</resources>
