@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="double_tap_power_torch_action_title">Latarka</string>
+    <string name="double_tap_power_torch_action_summary">Włącz lub wyłącz latarkę</string>
+    <string name="double_tap_power_custom_app_action_title">Otwórz aplikację</string>
+    <string name="double_tap_power_custom_app_action_summary">Dotknij, aby wybrać dowolną aplikację</string>
+
+    <string-array name="dev_already_funny_toasts">
+        <item>Nie trzeba, już jesteś programistą.</item>
+        <item>Jak będziesz tak dalej klikać, to nic więcej się nie stanie.</item>
+        <item>Przestań w końcu klikać. To nie Windows, to już działa.</item>
+        <item>Serio, od klikania nie przybędzie RAM-u ani FPS-ów.</item>
+        <item>Już jesteś programistą. Czas dotknąć trawy.</item>
+        <item>Uważaj, jeszcze jedno kliknięcie i włączysz tryb pralki Samsung EcoBubble.</item>
+        <item>Osiągnięcie odblokowane: Mistrz Klikania Numeru Kompilacji.</item>
+        <item>Dobra, wygrałeś. Jesteś już Super-Mega-Ultra Programistą.</item>
+    </string-array>
+</resources>
