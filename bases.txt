@@ -1,0 +1,41 @@
+=== device/samsung/r9q ===
+9d1c26ac01d8c3121c94a44e25f5162e59a28d4d
+ M BoardConfig.mk
+ M lineage.dependencies
+ M lineage_r9q.mk
+ M overlay/frameworks/base/core/res/res/values/config.xml
+ M overlay/frameworks/base/packages/SystemUI/res/values/dimens.xml
+?? product.prop
+?? system.prop
+=== device/samsung/sm8350-common ===
+a91b81f4fe20f2210fd712c0b1feecedda1b01ad
+ M BoardConfigCommon.mk
+ M releasetools/releasetools.py
+=== kernel/samsung/sm8350 ===
+f4080932eb22f0d814c48f9f86702e2f86628752
+=== hardware/samsung ===
+adf3779e24f4187b52f15fc387c852d64b2175b2
+=== frameworks/base ===
+618eac287ea5a8858dfbd227696d52dbaee945c4
+ M core/java/com/android/internal/app/LocalePicker.java
+ M services/core/java/com/android/server/GestureLauncherService.java
+ M services/core/java/com/android/server/policy/PhoneWindowManager.java
+=== packages/apps/Settings ===
+d1834f1d8c905fcc44d956ee6725bcf487565580
+ M res/xml/double_tap_power_settings.xml
+ M res/xml/system_dashboard_fragment.xml
+ M src/com/android/settings/deviceinfo/BuildNumberPreferenceController.java
+ M src/com/android/settings/gestures/DoubleTapPowerForWalletPreferenceController.java
+ M src/com/android/settings/gestures/DoubleTapPowerPreferenceController.java
+ M src/com/android/settings/gestures/DoubleTapPowerScreen.kt
+ M src/com/android/settings/gestures/DoubleTapPowerSettingsUtils.java
+?? res/values-pl/axion_r9q2_strings.xml
+?? res/values/axion_r9q2_strings.xml
+?? src/com/android/settings/gestures/DoubleTapPowerForCustomAppPreferenceController.java
+?? src/com/android/settings/gestures/DoubleTapPowerForTorchPreferenceController.java
+=== packages/apps/AxionParts ===
+dedb0a3932a0564b47a724fca65a9749dc52d9a6
+=== build/make ===
+d7b7172745fc72e1128f8fff247e7fc46762dc8b
+ M target/product/languages_default.mk
+ M tools/releasetools/common.py
