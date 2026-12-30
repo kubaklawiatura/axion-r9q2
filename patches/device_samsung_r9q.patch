@@ -1,0 +1,107 @@
+diff --git a/BoardConfig.mk b/BoardConfig.mk
+index 9617082..e58d377 100644
+--- a/BoardConfig.mk
++++ b/BoardConfig.mk
+@@ -52,3 +52,7 @@ SOONG_CONFIG_qtidisplay_udfps := true
+ 
+ # Properties
+ TARGET_VENDOR_PROP += $(DEVICE_PATH)/vendor.prop
++
++# Pretty ROM display strings (GORP Recovery + About Phone)
++TARGET_SYSTEM_PROP += device/samsung/r9q/system.prop
++TARGET_PRODUCT_PROP += device/samsung/r9q/product.prop
+diff --git a/lineage.dependencies b/lineage.dependencies
+index 4cdb37c..fe51488 100644
+--- a/lineage.dependencies
++++ b/lineage.dependencies
+@@ -1,6 +1 @@
+-[
+-    {
+-        "repository": "android_device_samsung_sm7325-common",
+-        "target_path": "device/samsung/sm7325-common"
+-    }
+-]
++[]
+diff --git a/lineage_r9q.mk b/lineage_r9q.mk
+index a2acd03..25bad00 100644
+--- a/lineage_r9q.mk
++++ b/lineage_r9q.mk
+@@ -24,6 +24,17 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit.mk)
+ $(call inherit-product, $(SRC_TARGET_DIR)/product/aosp_base_telephony.mk)
+ 
+ # Inherit some common Lineage stuff
++# AxionOS Configuration for Galaxy S21 FE 5G (SM-G990B2 / r9q2)
++# Must be placed BEFORE inheriting vendor/lineage/config/common_full_phone.mk
++TARGET_DISABLE_EPPE := true
++TARGET_ENABLE_BLUR := true
++TARGET_INCLUDE_AXFX := true
++
++# Custom GMS subset on top of 'core' variant (axion r9q userdebug core)
++TARGET_INCLUDE_GOOGLE_TELECOMM := true
++TARGET_INCLUDE_PARTNER_SETUP := true
++PRODUCT_PACKAGES += Velvet
++
+ $(call inherit-product, vendor/lineage/config/common_full_phone.mk)
+ 
+ # Enable updating of APEXes
+@@ -46,3 +57,10 @@ PRODUCT_SHIPPING_API_LEVEL := 31
+ # Vendor fingerprint
+ BUILD_FINGERPRINT := "samsung/r9q2xxx/r9q:11/RP1A.200720.012/G990B2XXS7GXF1:user/release-keys"
+ PRIVATE_BUILD_DESC := "r9q2xxx-user 11 RP1A.200720.012 G990B2XXS7GXF1 release-keys"
++
++# AxionOS About Phone Hardware Specs
++AXION_MAINTAINER := Kuba
++AXION_PROCESSOR := Snapdragon_888
++AXION_CAMERA_REAR_INFO := 12,12,8
++AXION_CAMERA_FRONT_INFO := 32
++
+diff --git a/overlay/frameworks/base/core/res/res/values/config.xml b/overlay/frameworks/base/core/res/res/values/config.xml
+index 4066f17..8ad67c2 100644
+--- a/overlay/frameworks/base/core/res/res/values/config.xml
++++ b/overlay/frameworks/base/core/res/res/values/config.xml
+@@ -43,4 +43,8 @@
+ 
+     <!-- Type of the udfps long press sensor. Empty if long press is not supported. -->
+     <string name="config_dozeUdfpsLongPressSensorType" translatable="false">org.lineageos.sensor.udfps</string>
++
++
++    <!-- Enable multi-target double press power button menu (Camera / Wallet / Torch / Custom App) -->
++    <integer name="config_doubleTapPowerGestureMode">2</integer>
+ </resources>
+diff --git a/overlay/frameworks/base/packages/SystemUI/res/values/dimens.xml b/overlay/frameworks/base/packages/SystemUI/res/values/dimens.xml
+index 016f156..0fd23c6 100644
+--- a/overlay/frameworks/base/packages/SystemUI/res/values/dimens.xml
++++ b/overlay/frameworks/base/packages/SystemUI/res/values/dimens.xml
+@@ -1,26 +1,12 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<!--
+-/*
+-** Copyright (C) 2023 The LineageOS Project
+-**
+-** Licensed under the Apache License, Version 2.0 (the "License");
+-** you may not use this file except in compliance with the License.
+-** You may obtain a copy of the License at
+-**
+-**     http://www.apache.org/licenses/LICENSE-2.0
+-**
+-** Unless required by applicable law or agreed to in writing, software
+-** distributed under the License is distributed on an "AS IS" BASIS,
+-** WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-** See the License for the specific language governing permissions and
+-** limitations under the License.
+-*/
+--->
+ <resources>
++    <!-- Move lockscreen indication text cleanly above the S21 FE optical UDFPS circle -->
++    <dimen name="keyguard_indication_margin_bottom">148dp</dimen>
+ 
+-    <!-- Bottom margin size when fingerprint in display is active -->
+-    <dimen name="keyguard_indication_margin_bottom">20dp</dimen>
++    <!-- Symmetric status bar padding (measured: 12dp start & 5dp end = ~71px on both edges) -->
++    <dimen name="rounded_corner_content_padding">12dp</dimen>
++    <dimen name="status_bar_padding_start">12dp</dimen>
++    <dimen name="status_bar_padding_end">5dp</dimen>
+ 
+     <item name="pixel_pitch" format="float" type="dimen">64.7</item>
+ </resources>
+-
