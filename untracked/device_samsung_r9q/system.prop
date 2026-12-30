@@ -1,0 +1,2 @@
+# Pretty ROM name shown at the top of GORP Recovery and as Build number in About phone
+ro.build.display.id=AxionOS 2.9 (r9q2)
